@@ -86,7 +86,7 @@ body.menu-open {
 .navlinks a:hover,
 .navlinks a:focus-visible {
   color: #f5f6ff;
-  background: rgba(255, 255, 255, .09);
+  background: black;
 }
 
 .status {
@@ -1449,7 +1449,7 @@ body.menu-open {
   align-items: center;
   gap: 11px;
   margin: 0;
-  color: #a0a0a0b77;
+  color: #a0a0a0b7;
   font: 9px var(--font-mono);
   letter-spacing: .07em;
 }
@@ -2384,7 +2384,7 @@ body.menu-open {
 .about-top>span:last-child,
 .skills-module,
 .journey-topline>span:last-child {
-  color: #a0a0a0f93;
+  color: #a0a0a0f9;
 }
 
 /* Closing section stays visually related to the page instead of switching palettes. */
