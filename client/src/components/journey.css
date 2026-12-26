@@ -19,7 +19,7 @@
   background: #070808;
 }
 
-.journey-topline {
+.journey-sticky .journey-topline {
   position: absolute;
   top: 3.5%;
   right: clamp(22px, 3.7vw, 54px);
@@ -33,12 +33,16 @@
   letter-spacing: 0.1em;
 }
 
-.journey-topline i {
+.journey-sticky .journey-topline i {
+  width: auto;
   height: 1px;
+  border-radius: 0;
   background: rgba(242, 242, 237, 0.48);
+  box-shadow: none;
+  transform: none;
 }
 
-.journey-topline span:last-child {
+.journey-sticky .journey-topline span:last-child {
   color: #c7c8c2;
   font-size: 9px;
   text-align: right;
@@ -55,7 +59,7 @@
   gap: clamp(20px, 3vw, 44px);
 }
 
-.journey-eyebrow {
+.journey-sticky .journey-eyebrow {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -63,6 +67,10 @@
   color: #d4d5d0;
   font: 500 11px/1.4 var(--font-mono);
   letter-spacing: 0.1em;
+}
+
+.journey-sticky .journey-eyebrow::before {
+  content: none;
 }
 
 .journey-eyebrow i {
@@ -421,7 +429,7 @@
     padding: 20px clamp(18px, 4vw, 34px) 18px;
   }
 
-  .journey-topline {
+  .journey-sticky .journey-topline {
     position: relative;
     top: auto;
     right: auto;
@@ -431,7 +439,7 @@
     font-size: 9px;
   }
 
-  .journey-topline span:last-child {
+  .journey-sticky .journey-topline span:last-child {
     font-size: 8px;
   }
 
