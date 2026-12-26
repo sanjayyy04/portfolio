@@ -15,7 +15,12 @@ const INITIAL_LINES = [
   { type: 'output', text: 'Welcome to my interactive terminal.' },
   { type: 'output', text: 'Explore my work, skills, and journey using simple commands.' },
 ];
-const scrollToSection = (id) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+const scrollToSection = (id) => {
+  const section = document.getElementById(id);
+  if (!section) return;
+  const behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+  section.scrollIntoView({ behavior, block: 'start' });
+};
 
 export default function DeveloperTerminal() {
   const [input, setInput] = useState('');
@@ -25,6 +30,7 @@ export default function DeveloperTerminal() {
   const [isOpen, setIsOpen] = useState(false);
   const [isMinimized, setIsMinimized] = useState(false);
   const [position, setPosition] = useState(null);
+  const [isAboutMarqueeVisible, setIsAboutMarqueeVisible] = useState(false);
   const inputRef = useRef(null);
   const outputRef = useRef(null);
   const dragRef = useRef(null);
@@ -32,6 +38,17 @@ export default function DeveloperTerminal() {
   useEffect(() => {
     if (outputRef.current) outputRef.current.scrollTop = outputRef.current.scrollHeight;
   }, [lines]);
+
+  useEffect(() => {
+    const marquee = document.querySelector('#about .about-marquee');
+    if (!marquee || !('IntersectionObserver' in window)) return undefined;
+
+    const observer = new IntersectionObserver(([entry]) => {
+      setIsAboutMarqueeVisible(entry.isIntersecting);
+    });
+    observer.observe(marquee);
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     const move = (event) => {
@@ -88,18 +105,20 @@ export default function DeveloperTerminal() {
     event.preventDefault();
   };
 
+  const marqueeVisibilityClass = isAboutMarqueeVisible ? ' is-about-marquee-visible' : '';
+
   return <>
-      {!isOpen && <button className="terminal-floating-badge" type="button" onClick={launch} aria-label="Open portfolio terminal" title="Explore my portfolio">
+      {!isOpen && <button className={`terminal-floating-badge${marqueeVisibilityClass}`} type="button" onClick={launch} aria-label="Open portfolio terminal" title="Explore my portfolio">
         <span className="terminal-badge-glyph" aria-hidden="true">&gt;_</span>
         <span className="terminal-badge-label">Portfolio terminal</span>
       </button>}
-      {isOpen && !isMinimized && <div className={`terminal-dock-window${position ? ' terminal-positioned' : ''}`} style={position ? { left: position.x, top: position.y, bottom: 'auto' } : undefined} role="dialog" aria-label="Interactive developer terminal">
+      {isOpen && !isMinimized && <div className={`terminal-dock-window${position ? ' terminal-positioned' : ''}${marqueeVisibilityClass}`} style={position ? { left: position.x, top: position.y, bottom: 'auto' } : undefined} role="dialog" aria-label="Interactive developer terminal">
         <div className="terminal-window-bar terminal-dock-bar" onPointerDown={startDrag} title="Drag to move terminal"><div className="terminal-lights" aria-hidden="true"><i/><i/><i/></div><span className="terminal-window-user">sanjay@portfolio ~</span><span className="terminal-online"><i/> READY</span><div className="terminal-window-controls"><button type="button" aria-label="Minimize terminal" title="Minimize" onClick={() => setIsMinimized(true)}>−</button><button type="button" aria-label="Close terminal" title="Close" onClick={() => { setIsOpen(false); setIsMinimized(false); setPosition(null); }}>×</button></div></div>
         <div className="terminal-dock-body"><div className="terminal-output" ref={outputRef} aria-live="polite" aria-label="Terminal output">
           {lines.map((line, index) => <div className={`terminal-line terminal-line-${line.type}`} key={`${index}-${line.text}`}>{line.type === 'prompt' ? <><span className="terminal-prompt-label">sanjay@portfolio:~$</span> {line.text}</> : line.text}</div>)}
           <form className="terminal-input-row" onSubmit={(event) => { event.preventDefault(); runCommand(input); }}><label className="terminal-prompt-label" htmlFor="terminal-command">sanjay@portfolio:~$</label><input id="terminal-command" ref={inputRef} value={input} onChange={(event) => setInput(event.target.value)} onKeyDown={handleKeyDown} autoComplete="off" autoCapitalize="none" spellCheck="false" aria-label="Enter a terminal command" placeholder="type help…"/><button type="submit" aria-label="Run command">↵</button></form>
         </div><aside className="terminal-command-panel" aria-label="Available terminal commands"><h3>Available commands</h3><ul>{COMMANDS.map(([name, description]) => <li key={name}><button type="button" onClick={() => { runCommand(name); inputRef.current?.focus(); }}><code>{name}</code><span>{description}</span></button></li>)}</ul></aside></div>
       </div>}
-      {isMinimized && isOpen && <div className="terminal-mini-dock"><span><i/> sanjay@portfolio ~</span><button type="button" onClick={() => { setIsMinimized(false); window.setTimeout(() => inputRef.current?.focus(), 80); }}>Restore terminal</button><button type="button" aria-label="Close terminal" onClick={() => { setIsOpen(false); setIsMinimized(false); setPosition(null); }}>×</button></div>}
+      {isMinimized && isOpen && <div className={`terminal-mini-dock${marqueeVisibilityClass}`}><span><i/> sanjay@portfolio ~</span><button type="button" onClick={() => { setIsMinimized(false); window.setTimeout(() => inputRef.current?.focus(), 80); }}>Restore terminal</button><button type="button" aria-label="Close terminal" onClick={() => { setIsOpen(false); setIsMinimized(false); setPosition(null); }}>×</button></div>}
   </>;
 }

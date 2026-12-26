@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { sitePath } from '../sitePath.js';
 
 const skillGroups = [
@@ -18,81 +19,56 @@ const skillGroups = [
   { name: 'Gemini API', mark: '✳', kind: 'ai', level: 'AI INTEGRATION' },
 ];
 
-const frontendSkills = skillGroups.filter((skill) => ['react', 'ts', 'js', 'typo3'].includes(skill.kind));
-const backendSkills = skillGroups.filter((skill) => ['node', 'express', 'mongo', 'socket', 'ai', 'docker', 'aws', 'git', 'nginx', 'jenkins', 'terraform'].includes(skill.kind));
-
 function SkillCard({ skill }) {
-  return (
-    <div className="skill-card">
-      <span className={`skill-mark mark-${skill.kind}`} aria-hidden="true">{skill.mark}</span>
-      <span className="skill-card-copy">
-        <strong>{skill.name}</strong>
-        <small>{skill.level}</small>
-      </span>
-      <span className="skill-slash" aria-hidden="true">/</span>
-    </div>
-  );
+  return <article className="skill-fan-card">
+    <span className={`skill-mark mark-${skill.kind}`} aria-hidden="true">{skill.mark}</span>
+    <span className="skill-card-copy"><strong>{skill.name}</strong><small>{skill.level}</small></span>
+    <span className="skill-slash" aria-hidden="true">/</span>
+  </article>;
 }
 
 export default function Skills() {
-  return (
-    <section id="skills" className="skills-section" aria-labelledby="skills-title">
+  const sectionRef = useRef(null);
+
+  useEffect(() => {
+    const root = sectionRef.current;
+    if (!root) return undefined;
+    const cards = [...root.querySelectorAll('.skill-fan-card')];
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const update = () => {
+      const rect = root.getBoundingClientRect();
+      const travel = Math.max(1, root.offsetHeight - window.innerHeight);
+      const progress = Math.min(1, Math.max(0, -rect.top / travel));
+      const sequence = progress * (cards.length - 3);
+      cards.forEach((card, index) => {
+        const slot = index - sequence;
+        const visible = slot > -1.15 && slot < 3.15;
+        const x = (slot - 1) * Math.min(220, window.innerWidth * 0.16);
+        const y = Math.abs(slot - 1) * 16 + (slot - 1) * 8;
+        const rotation = (slot - 1) * 10;
+        card.style.opacity = visible ? String(Math.min(1, Math.max(0, Math.min(slot + 1.1, 3.1 - slot)))) : '0';
+        card.style.transform = `translate3d(calc(-50% + ${x}px), ${y}px, 0) rotate(${rotation}deg)`;
+        card.style.zIndex = String(100 - Math.round(Math.abs(slot - 1) * 10));
+        card.style.pointerEvents = visible ? 'auto' : 'none';
+      });
+    };
+    update();
+    if (reduceMotion.matches) return undefined;
+    window.addEventListener('scroll', update, { passive: true });
+    window.addEventListener('resize', update);
+    return () => { window.removeEventListener('scroll', update); window.removeEventListener('resize', update); };
+  }, []);
+
+  return <section id="skills" className="skills-section" ref={sectionRef} aria-labelledby="skills-title">
+    <div className="skills-sticky">
       <div className="skills-frame container">
-        <div className="skills-topline">
-          <span className="skills-chip"><i /> TECH STACK</span>
-          <span className="skills-module">[ 03 ] / TOOLKIT</span>
-        </div>
-
+        <div className="skills-topline"><span className="skills-chip"><i /> TECH STACK</span><span className="skills-module">[ 03 ] / TOOLKIT</span></div>
         <div className="skills-intro-grid">
-          <div className="skills-heading-block">
-            <p className="skills-eyebrow">MY SKILLS / ALWAYS EVOLVING</p>
-            <h2 id="skills-title" className="skills-title"><span>SKILLS</span><br />I WORK WITH</h2>
-            <p className="skills-summary">A practical toolkit for building, shipping, and improving digital products — from polished interfaces to real-time apps and deployment workflows.</p>
-          </div>
-          <div className="skills-intro-aside">
-            <div className="skills-note">
-              <span className="skills-note-dot" />
-              <div>
-                <p className="skills-note-label">CONTINUOUSLY EXPLORING</p>
-                <p>Frontend to backend, cloud to automation, and AI integration — I enjoy connecting the pieces that turn an idea into a working product.</p>
-              </div>
-            </div>
-            <a className="skills-opportunity" href={sitePath('#contact')} aria-label="Contact Sanjay about opportunities">
-              <span className="skills-opportunity-icon">↗</span>
-              <span><strong>[ OPEN TO OPPORTUNITIES ]</strong><small>Let’s build something great together.</small></span>
-            </a>
-          </div>
+          <div className="skills-heading-block"><p className="skills-eyebrow">MY SKILLS / ALWAYS EVOLVING</p><h2 id="skills-title" className="skills-title"><span>SKILLS</span><br />I WORK WITH</h2><p className="skills-summary">A practical toolkit for building, shipping, and improving digital products — from polished interfaces to real-time apps and deployment workflows.</p></div>
+          <div className="skills-intro-aside"><div className="skills-note"><span className="skills-note-dot" /><div><p className="skills-note-label">CONTINUOUSLY EXPLORING</p><p>Frontend to backend, cloud to automation, and AI integration — I enjoy connecting the pieces that turn an idea into a working product.</p></div></div><a className="skills-opportunity" href={sitePath('#contact')} aria-label="Contact Sanjay about opportunities"><span className="skills-opportunity-icon">↗</span><span><strong>[ OPEN TO OPPORTUNITIES ]</strong><small>Let’s build something great together.</small></span></a></div>
         </div>
-
-        <div className="skills-marquee-stage" aria-label="Frontend and backend technologies">
-          <div className="skills-lane skills-lane-frontend">
-            <div className="skills-lane-label"><span className="lane-index">01</span><span><strong>FRONTEND</strong><small>INTERFACES / EXPERIENCE</small></span><i>↗</i></div>
-            <div className="skills-lane-viewport">
-              <div className="skills-track skills-track-forward">
-                {[0, 1].map((copy) => <div className="skills-track-group" key={copy} aria-hidden={copy === 1 ? 'true' : undefined}>
-                  {frontendSkills.map((skill) => <SkillCard key={`${copy}-${skill.name}`} skill={skill} />)}
-                </div>)}
-              </div>
-            </div>
-          </div>
-          <div className="skills-lane skills-lane-backend">
-            <div className="skills-lane-label"><span className="lane-index">02</span><span><strong>BACKEND</strong><small>LOGIC / DATA / DELIVERY</small></span><i>↙</i></div>
-            <div className="skills-lane-viewport">
-              <div className="skills-track skills-track-reverse">
-                {[0, 1].map((copy) => <div className="skills-track-group" key={copy} aria-hidden={copy === 1 ? 'true' : undefined}>
-                  {backendSkills.map((skill) => <SkillCard key={`${copy}-${skill.name}`} skill={skill} />)}
-                </div>)}
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div className="skills-footer">
-          <span />
-          <p><i /> SCROLLING SKILLS <b>/</b> ALWAYS LEARNING <b>/</b> KEEP EXPLORING</p>
-          <span />
-        </div>
+        <div className="skills-fan-clip" aria-label="Technology skills. Scroll to reveal more."><div className="skills-fan">{skillGroups.map((skill) => <SkillCard key={skill.name} skill={skill} />)}</div></div>
       </div>
-    </section>
-  );
+    </div>
+  </section>;
 }

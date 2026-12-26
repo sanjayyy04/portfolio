@@ -103,10 +103,11 @@ export default function Hero() {
           aria-label="Sanjay Chauhan home"
           onClick={closeMenu}
         >
-          {/* <span className="brandmark">
-            <span>SC</span>
-          </span> */}
-          <span>SANJAY CHAUHAN</span>
+          <img
+            className="header-logo"
+            src={sitePath("logo-header.png")}
+            alt="Sanjay Chauhan"
+          />
         </a>
         <div className="navlinks" id="primary-navigation">
           <a href={sitePath("#about")} onClick={closeMenu}>

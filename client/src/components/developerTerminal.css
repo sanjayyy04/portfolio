@@ -24,3 +24,12 @@
 .terminal-command-panel::-webkit-scrollbar-thumb:hover{background:#7b9880}
 .terminal-command-panel::-webkit-scrollbar-corner{background:#111512}
 @media(max-width:760px){.terminal-command-panel{max-height:150px;min-height:0;scrollbar-gutter:stable}}
+
+.terminal-floating-badge.is-about-marquee-visible,
+.terminal-mini-dock.is-about-marquee-visible{bottom:72px}
+.terminal-dock-window.is-about-marquee-visible{bottom:84px}
+@media(max-width:600px){
+  .terminal-floating-badge.is-about-marquee-visible,
+  .terminal-mini-dock.is-about-marquee-visible,
+  .terminal-dock-window.is-about-marquee-visible{bottom:64px}
+}

@@ -1,98 +1,301 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import {
+  motion,
+  useMotionTemplate,
+  useMotionValue,
+  useReducedMotion,
+  useTransform,
+} from 'framer-motion';
 import './journey.css';
 
 const milestones = [
   {
-    period: '2020 — 2026',
+    period: '2020',
     index: '01',
-    title: 'College & foundations',
-    type: 'EDUCATION',
-    description: 'Completed a Diploma in Computer Engineering (2020–2023) and continued with a B.E. in Computer Engineering at Gyanmanjari Institute of Technology (2023–2026).',
-    tags: ['Diploma · 2020–2023', 'B.E. · 2023–2026', 'Gyanmanjari Institute of Technology'],
+    title: 'Foundations',
+    type: 'DIPLOMA',
+    description: 'Started with a Diploma in Computer Engineering and a curiosity for how digital products are made.',
+    tags: ['Computer Engineering', '2020–2023'],
   },
   {
-    period: 'FEB — AUG 2026',
+    period: '2023',
     index: '02',
+    title: 'Going deeper',
+    type: 'B.E. COMPUTER ENGINEERING',
+    description: 'Continued into a B.E. in Computer Engineering at Gyanmanjari Institute of Technology.',
+    tags: ['Gyanmanjari Institute', '2023–2026'],
+  },
+  {
+    period: '2026',
+    index: '03',
     title: 'Frontend Developer',
     type: 'PROFESSIONAL EXPERIENCE',
-    description: 'Worked as a Junior Frontend Developer at NITSAN Technologies, building responsive interfaces, translating designs into reusable layouts, maintaining website content and templates in TYPO3 CMS, and fixing cross-device UI issues.',
-    tags: ['HTML / CSS', 'JavaScript', 'TYPO3 CMS', 'Responsive UI'],
+    description: 'Built responsive interfaces, reusable layouts, and TYPO3 CMS experiences while resolving cross-device UI problems.',
+    tags: ['HTML / CSS', 'JavaScript', 'TYPO3 CMS'],
   },
   {
-    period: 'NEXT CHAPTER',
-    index: '03',
-    title: 'Building full-stack products',
+    period: 'NOW',
+    index: '04',
+    title: 'Full-stack Focus',
     type: 'MERN DEVELOPMENT',
-    description: 'Expanding from interfaces into complete applications with React, Node.js, Express, MongoDB, authentication, and real-time features.',
-    tags: ['React', 'Node.js', 'MongoDB', 'Socket.IO'],
+    description: 'Expanding from polished interfaces into complete applications with React, Node.js, Express, MongoDB, and real-time features.',
+    tags: ['React', 'Node.js', 'Express', 'MongoDB', 'Socket.IO'],
+  },
+  {
+    period: 'NEXT',
+    index: '05',
+    title: 'Build, learn, ship',
+    type: 'PRODUCT PRACTICE',
+    description: 'Exploring the practical work around product delivery, automation, cloud infrastructure, and AI integration.',
+    tags: ['Docker', 'CI / CD', 'AWS', 'Gemini API'],
   },
 ];
 
-export default function Journey() {
-  const listRef = useRef(null);
+const orbitOffsets = [-1, 0, 1];
+const orbitSpacing = 0.18;
 
-  // Keep animation-engine classes intact: React state updates would rewrite className
-  // and accidentally remove .swarm-revealed while a card is hovered/focused.
-  const activateItem = (index) => {
-    const list = listRef.current;
-    if (!list) return;
-    list.querySelectorAll('.journey-item').forEach((item, itemIndex) => {
-      const active = itemIndex === index;
-      item.classList.toggle('is-active', active);
-      if (active) item.setAttribute('aria-current', 'step');
-      else item.removeAttribute('aria-current');
-    });
+const orbitTicks = Array.from({ length: 49 }, (_, index) => {
+  const angle = (-Math.PI / 2) + (Math.PI * index) / 48;
+  const innerRadius = 410;
+  const outerRadius = 430;
+  const centerX = -5;
+  const centerY = 510;
+
+  return {
+    x1: centerX + innerRadius * Math.cos(angle),
+    y1: centerY + innerRadius * Math.sin(angle),
+    x2: centerX + outerRadius * Math.cos(angle),
+    y2: centerY + outerRadius * Math.sin(angle),
   };
+});
+
+function OrbitMarker({ item, itemIndex, activeIndex, progress, orbitSize, onNavigate }) {
+  const x = useTransform(progress, (value) => {
+    const fraction = 0.5 + (itemIndex - value) * orbitSpacing;
+    const angle = (fraction - 0.5) * Math.PI;
+    const pointX = -5 + 420 * Math.cos(angle);
+    return (pointX - 500) * (orbitSize / 1000);
+  });
+  const y = useTransform(progress, (value) => {
+    const fraction = 0.5 + (itemIndex - value) * orbitSpacing;
+    const angle = (fraction - 0.5) * Math.PI;
+    const pointY = 510 + 420 * Math.sin(angle);
+    return (pointY - 500) * (orbitSize / 1000);
+  });
+  const transform = useMotionTemplate`translate3d(${x}px, ${y}px, 0) translate(-50%, -50%)`;
+  const isActive = itemIndex === activeIndex;
+
+  return (
+    <motion.button
+      type="button"
+      className={isActive ? 'is-active' : ''}
+      style={{ transform }}
+      onClick={() => onNavigate(itemIndex)}
+      aria-current={isActive ? 'step' : undefined}
+      aria-label={`View ${item.title}, ${item.period}`}
+    >
+      <span>{item.index}</span>
+      <i aria-hidden="true" />
+    </motion.button>
+  );
+}
+
+export default function Journey() {
+  const stepsRef = useRef([]);
+  const navRef = useRef(null);
+  const orbitRef = useRef(null);
+  const activeIndexRef = useRef(0);
+  const progress = useMotionValue(0);
+  const prefersReducedMotion = useReducedMotion() === true;
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [orbitSize, setOrbitSize] = useState(0);
+
+  useLayoutEffect(() => {
+    let frame = 0;
+
+    const updateProgress = () => {
+      frame = 0;
+      const firstStep = stepsRef.current[0];
+      if (!firstStep) return;
+
+      const firstStepRect = firstStep.getBoundingClientRect();
+      const stepHeight = firstStepRect.height || window.innerHeight;
+      const scrollProgress = Math.max(
+        0,
+        Math.min(
+          milestones.length - 1,
+          (window.innerHeight / 2 - firstStepRect.top) / stepHeight - 0.5,
+        ),
+      );
+      const nextActiveIndex = Math.round(scrollProgress);
+
+      progress.set(prefersReducedMotion ? nextActiveIndex : scrollProgress);
+      if (activeIndexRef.current !== nextActiveIndex) {
+        activeIndexRef.current = nextActiveIndex;
+        setActiveIndex(nextActiveIndex);
+      }
+    };
+
+    const scheduleUpdate = () => {
+      if (!frame) frame = window.requestAnimationFrame(updateProgress);
+    };
+    const handleResize = () => {
+      setOrbitSize(orbitRef.current?.clientWidth ?? 0);
+      scheduleUpdate();
+    };
+
+    setOrbitSize(orbitRef.current?.clientWidth ?? 0);
+    updateProgress();
+    window.addEventListener('scroll', scheduleUpdate, { passive: true });
+    window.addEventListener('resize', handleResize);
+
+    return () => {
+      window.removeEventListener('scroll', scheduleUpdate);
+      window.removeEventListener('resize', handleResize);
+      if (frame) window.cancelAnimationFrame(frame);
+    };
+  }, [prefersReducedMotion, progress]);
 
   useEffect(() => {
-    const section = document.querySelector('#journey');
-    if (!section) return undefined;
-    const items = [...section.querySelectorAll('.journey-item')];
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      items.forEach((item) => item.classList.add('is-visible'));
-      return undefined;
-    }
-    const observer = new IntersectionObserver((entries) => {
-      entries.forEach((entry) => {
-        if (entry.isIntersecting) {
-          const index = items.indexOf(entry.target);
-          if (index >= 0 && !listRef.current?.dataset.journeyActiveByUser) activateItem(index);
-          observer.unobserve(entry.target);
-        }
-      });
-    }, { threshold: 0.15, rootMargin: '0px 0px -5% 0px' });
-    items.forEach((item) => observer.observe(item));
-    activateItem(0);
-    return () => observer.disconnect();
-  }, []);
+    if (window.innerWidth > 1023) return;
+    navRef.current?.querySelector('button.is-active')?.scrollIntoView({
+      behavior: prefersReducedMotion ? 'auto' : 'smooth',
+      block: 'nearest',
+      inline: 'center',
+    });
+  }, [activeIndex, prefersReducedMotion]);
+
+  const goTo = (index) => {
+    stepsRef.current[index]?.scrollIntoView({
+      behavior: prefersReducedMotion ? 'auto' : 'smooth',
+      block: 'center',
+    });
+  };
+  const active = milestones[activeIndex];
+  const visibleMilestones = orbitOffsets
+    .map((offset) => activeIndex + offset)
+    .filter((index) => index >= 0 && index < milestones.length);
+  const progressPercent = (activeIndex / (milestones.length - 1)) * 100;
 
   return (
     <section id="journey" className="journey-section" aria-labelledby="journey-title">
-      <div className="journey-shell container">
-        <div className="journey-topline"><span><i /> PERSONAL TIMELINE</span><span>[ 04 ] / THE JOURNEY</span></div>
-        <div className="journey-heading-row">
+      <div className="journey-sticky">
+        <header className="journey-topline">
+          <span>03 / JOURNEY</span>
+          <i aria-hidden="true" />
+          <span>PERSONAL TIMELINE</span>
+        </header>
+
+        <div className="journey-intro">
           <div>
-            <p className="journey-eyebrow">LEARNING → BUILDING → SHIPPING</p>
-            <h2 id="journey-title">The path<br /><span>so far.</span></h2>
+            <p className="journey-eyebrow"><i aria-hidden="true" />MY JOURNEY</p>
+            <h2 id="journey-title">The <em>path</em> so far.</h2>
           </div>
-          <p className="journey-intro">Every step added a new layer — from computer engineering foundations to professional frontend work and building full-stack products.</p>
+          <div className="journey-intro-copy">
+            <p>From computer engineering foundations to professional frontend work and building full-stack products.</p>
+            <p className="journey-cycle" aria-label="Learning, building, shipping, growing">
+              <span>LEARNING</span><i aria-hidden="true">→</i>
+              <span>BUILDING</span><i aria-hidden="true">→</i>
+              <span>SHIPPING</span><i aria-hidden="true">→</i>
+              <span>GROWING</span>
+            </p>
+          </div>
         </div>
-        <div className="journey-list" ref={listRef}>
+
+        <nav className="journey-mobile-nav" ref={navRef} aria-label="Journey milestones">
           {milestones.map((item, index) => (
-            <article className={`journey-item${index === 0 ? ' is-active' : ''}`} key={item.index} tabIndex={0} aria-current={index === 0 ? 'step' : undefined} onMouseEnter={() => { if (listRef.current) listRef.current.dataset.journeyActiveByUser = 'true'; activateItem(index); }} onFocus={() => { if (listRef.current) listRef.current.dataset.journeyActiveByUser = 'true'; activateItem(index); }} onClick={() => { if (listRef.current) listRef.current.dataset.journeyActiveByUser = 'true'; activateItem(index); }} onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); if (listRef.current) listRef.current.dataset.journeyActiveByUser = 'true'; activateItem(index); } }}>
-              <div className="journey-marker"><span>{item.index}</span><i /></div>
-              <div className="journey-period">{item.period}</div>
-              <div className="journey-detail">
-                <p className="journey-type">{item.type}</p>
-                <h3>{item.title}</h3>
-                <p className="journey-description">{item.description}</p>
-                <div className="journey-tags">{item.tags.map((tag) => <span key={tag}>{tag}</span>)}</div>
-              </div>
-              <span className="journey-corner" aria-hidden="true">↗</span>
-            </article>
+            <button
+              type="button"
+              key={item.index}
+              className={index === activeIndex ? 'is-active' : ''}
+              onClick={() => goTo(index)}
+              aria-current={index === activeIndex ? 'step' : undefined}
+              aria-label={`View ${item.title}, ${item.period}`}
+            >
+              <span>{item.period}</span>
+              <strong>{item.index}</strong>
+            </button>
           ))}
-        </div>
-        <div className="journey-endline"><span>STILL IN MOTION</span><span>BUILD / LEARN / REPEAT <b>↗</b></span></div>
+        </nav>
+
+        <nav className="journey-orbit" ref={orbitRef} aria-label="Journey milestone orbit">
+          <svg viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true">
+            <path className="journey-orbit-track" d="M-5 90 A420 420 0 0 1 -5 930" />
+            <path className="journey-orbit-highlight" pathLength="1" d="M-5 90 A420 420 0 0 1 -5 930" />
+            <g className="journey-orbit-ticks">
+              {orbitTicks.map((tick, index) => (
+                <line
+                  key={index}
+                  x1={tick.x1}
+                  y1={tick.y1}
+                  x2={tick.x2}
+                  y2={tick.y2}
+                />
+              ))}
+            </g>
+          </svg>
+          {visibleMilestones.map((index) => (
+            <OrbitMarker
+              key={milestones[index].index}
+              item={milestones[index]}
+              itemIndex={index}
+              activeIndex={activeIndex}
+              progress={progress}
+              orbitSize={orbitSize}
+              onNavigate={goTo}
+            />
+          ))}
+        </nav>
+
+        <motion.article
+          className="journey-active"
+          key={active.index}
+          initial={prefersReducedMotion ? false : { opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={prefersReducedMotion
+            ? { duration: 0 }
+            : { type: 'spring', stiffness: 150, damping: 22, mass: 0.8 }}
+          aria-live="polite"
+        >
+          <p className="journey-active-meta">
+            <i aria-hidden="true" />
+            {active.type}<span>/</span>{active.period}
+          </p>
+          <h3>{active.title}</h3>
+          <div className="journey-active-copy">
+            <p>{active.description}</p>
+            <div className="journey-tags">
+              {active.tags.map((tag) => <small key={tag}>{tag}</small>)}
+            </div>
+          </div>
+        </motion.article>
+
+        <footer className="journey-footer">
+          <span className="journey-scroll-hint"><i aria-hidden="true" />SCROLL TO EXPLORE</span>
+          <div className="journey-progress">
+            <span>{active.index} / {String(milestones.length).padStart(2, '0')}</span>
+            <div
+              className="journey-progress-track"
+              role="progressbar"
+              aria-label="Journey progress"
+              aria-valuemin={1}
+              aria-valuemax={milestones.length}
+              aria-valuenow={activeIndex + 1}
+              style={{ '--journey-progress': `${progressPercent}%` }}
+            />
+          </div>
+        </footer>
+      </div>
+
+      <div className="journey-progress-steps" aria-hidden="true">
+        {milestones.map((item, index) => (
+          <div
+            className="journey-scroll-step"
+            key={item.index}
+            data-index={index}
+            ref={(node) => { stepsRef.current[index] = node; }}
+          />
+        ))}
       </div>
     </section>
   );

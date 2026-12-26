@@ -1,1 +1,113 @@
- .scroll-progress{position:fixed;z-index:1200;top:0;right:7px;height:100dvh;width:26px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;pointer-events:none;opacity:0;transition:opacity .2s ease;color:#8797a5;font:9px var(--font-mono)}.scroll-progress.is-visible{opacity:1}.scroll-progress-track{position:absolute;top:12px;bottom:12px;right:8px;width:10px;pointer-events:auto;cursor:pointer;touch-action:none;outline:none}.scroll-progress-rail{position:absolute;inset:0 4px;border-radius:99px;background:rgba(150,170,190,.14);transition:background .2s}.scroll-progress-thumb{position:absolute;left:0;width:10px;min-height:42px;border:1px solid rgba(112,205,231,.55);border-radius:99px;background:linear-gradient(180deg,rgba(111,211,232,.72),rgba(75,117,178,.68));box-shadow:inset 0 0 0 2px rgba(7,8,9,.65);transition:background .18s,border-color .18s;cursor:grab}.scroll-progress-track:active .scroll-progress-thumb{cursor:grabbing;background:linear-gradient(180deg,#8ce7f2,#7097e6)}.scroll-progress-track:hover .scroll-progress-rail,.scroll-progress-track:focus-visible .scroll-progress-rail{background:rgba(150,170,190,.27)}.scroll-progress-track:focus-visible{outline:1px solid #7bcfe1;outline-offset:3px;border-radius:99px}.scroll-progress-readout{position:absolute;bottom:8px;right:4px;writing-mode:vertical-rl;letter-spacing:.08em;pointer-events:none;color:#71818e}.scroll-progress-readout small{font-size:7px;color:#52616d}@media(max-width:700px){.scroll-progress{right:1px;width:16px}.scroll-progress-track{right:4px;width:8px}.scroll-progress-thumb{width:8px}.scroll-progress-readout{display:none}}@media(prefers-reduced-motion:reduce){.scroll-progress,.scroll-progress-rail,.scroll-progress-thumb{transition:none}}
+.scroll-progress {
+  position: fixed;
+  z-index: 1200;
+  top: 0;
+  right: 7px;
+  display: flex;
+  width: 26px;
+  height: 100dvh;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: #8797a5;
+  font: 9px var(--font-mono);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+}
+
+.scroll-progress.is-visible {
+  opacity: 1;
+}
+
+.scroll-progress-track {
+  position: absolute;
+  top: 12px;
+  right: -3px;
+  bottom: 12px;
+  width: 6px;
+  overflow: hidden;
+  cursor: pointer;
+  pointer-events: auto;
+  outline: none;
+}
+
+.scroll-progress-thumb {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  min-height: 42px;
+  border: 1px solid rgba(255, 255, 205, 0.55);
+  border-radius: 999px;
+  background: rgba(217, 228, 76, 0.82);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 205, 0.55),
+    inset 0 0 0 1px rgba(217, 228, 76, 0.18),
+    inset 0 0 5px rgba(57, 61, 18, 0.22);
+  cursor: grab;
+  transition:
+    background 0.16s ease,
+    border-color 0.16s ease,
+    box-shadow 0.16s ease;
+}
+
+.scroll-progress-track:hover .scroll-progress-thumb,
+.scroll-progress-track:focus-visible .scroll-progress-thumb,
+.scroll-progress.is-scrolling .scroll-progress-thumb {
+  border-color: rgba(255, 255, 205, 0.72);
+  background: #e7f65a;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 205, 0.72),
+    inset 0 0 0 1px rgba(217, 228, 76, 0.24),
+    0 0 8px rgba(217, 228, 76, 0.24);
+}
+
+.scroll-progress-track:active .scroll-progress-thumb {
+  cursor: grabbing;
+}
+
+.scroll-progress-track:focus-visible {
+  outline: 1px solid rgba(231, 246, 90, 0.85);
+  outline-offset: 3px;
+  border-radius: 999px;
+}
+
+.scroll-progress-readout {
+  position: absolute;
+  right: 4px;
+  bottom: 8px;
+  color: #71818e;
+  letter-spacing: 0.08em;
+  pointer-events: none;
+  writing-mode: vertical-rl;
+}
+
+.scroll-progress-readout small {
+  color: #52616d;
+  font-size: 7px;
+}
+
+@media (max-width: 700px) {
+  .scroll-progress {
+    right: 1px;
+    width: 16px;
+  }
+
+  .scroll-progress-track {
+    right: 4px;
+    width: 8px;
+  }
+
+  .scroll-progress-readout {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+  .scroll-progress,
+  .scroll-progress-thumb {
+    transition: none;
+  }
+}
